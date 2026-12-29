@@ -99,7 +99,17 @@ export async function POST(req: Request) {
     data.checklist = (data.points ?? [])
       .filter((p: { label: string }) => p.label === "Confirmed")
       .map((p: { text: string }) => p.text);
-
+    // Ensure questions are always plain strings (prevents [object Object])
+data.questions = (data.questions ?? [])
+  .map((q: unknown) => {
+    if (typeof q === "string") return q;
+    if (typeof q === "object" && q !== null) {
+      const obj = q as Record<string, unknown>;
+      return String(obj.question ?? obj.text ?? obj.q ?? Object.values(obj)[0] ?? "");
+    }
+    return String(q ?? "");
+  })
+  .filter(Boolean);
     return Response.json(data);
   } catch (e) {
     console.error(e);
