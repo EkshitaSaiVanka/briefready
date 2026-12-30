@@ -54,9 +54,10 @@ export async function POST(req: Request) {
   // 3. Call Gemini & normalize response
   try {
     const ai = new GoogleGenAI({ apiKey });
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash", // Keep your existing model name if different
+      model,
       contents: [
         {
           role: "user",
