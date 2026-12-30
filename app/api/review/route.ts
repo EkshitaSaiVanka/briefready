@@ -29,8 +29,17 @@ function getStatus(error: unknown): number | undefined {
   const msg = String(error);
   if (msg.includes("503") || msg.includes("UNAVAILABLE")) return 503;
   if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) return 429;
+  if (msg.includes("500") || msg.includes("INTERNAL")) return 500;
   if (msg.includes("404") || msg.includes("NOT_FOUND")) return 404;
   return undefined;
+}
+
+function cleanJson(text: string): string {
+  return text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
 }
 
 export async function POST(req: Request) {
@@ -45,12 +54,15 @@ export async function POST(req: Request) {
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-    // Try GEMINI_MODEL first (if set), then current fallback models without duplicates
     const models = Array.from(
       new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))
     ) as string[];
 
-    let resText: string | undefined;
+    let parsedData: {
+      points?: Array<{ label: string; text: string; quote?: string }>;
+      checklist?: string[];
+      questions?: unknown[];
+    } | null = null;
     let lastError: unknown;
 
     for (const model of models) {
@@ -64,53 +76,59 @@ export async function POST(req: Request) {
               responseMimeType: "application/json",
             },
           });
-          resText = res.text;
-          if (resText) break;
+
+          if (!res.text) {
+            throw new Error("Empty response from Gemini.");
+          }
+
+          parsedData = JSON.parse(cleanJson(res.text));
+          break;
         } catch (err) {
           lastError = err;
           const status = getStatus(err);
-          // Retry once on temporary overload/rate-limit errors
-          if ((status === 503 || status === 429) && attempt === 0) {
-            await sleep(1000);
+          // Retry once on transient API errors or bad JSON before trying the next model
+          if ((status === 503 || status === 429 || status === 500 || !status) && attempt === 0) {
+            await sleep(800);
             continue;
           }
-          // Otherwise move on to the next fallback model
           break;
         }
       }
-      if (resText) break;
+      if (parsedData) break;
     }
 
-    if (!resText) {
-      throw lastError ?? new Error("No response from Gemini.");
+    if (!parsedData) {
+      throw lastError ?? new Error("No valid response from Gemini.");
     }
 
-    const data = JSON.parse(resText);
+    const points = Array.isArray(parsedData.points) ? parsedData.points : [];
 
     // Quote check: no real quote means it cannot be Confirmed
     const source = request.toLowerCase();
-    for (const p of data.points ?? []) {
+    for (const p of points) {
       const found = !!p.quote && source.includes(p.quote.toLowerCase());
       if (p.label === "Confirmed" && !found) p.label = "Unclear";
       if (!found) p.quote = "";
     }
 
     // Build the checklist from verified points only
-    data.checklist = (data.points ?? [])
-      .filter((p: { label: string }) => p.label === "Confirmed")
-      .map((p: { text: string }) => p.text);
+    const checklist = points
+      .filter((p) => p.label === "Confirmed")
+      .map((p) => p.text);
+
     // Ensure questions are always plain strings (prevents [object Object])
-data.questions = (data.questions ?? [])
-  .map((q: unknown) => {
-    if (typeof q === "string") return q;
-    if (typeof q === "object" && q !== null) {
-      const obj = q as Record<string, unknown>;
-      return String(obj.question ?? obj.text ?? obj.q ?? Object.values(obj)[0] ?? "");
-    }
-    return String(q ?? "");
-  })
-  .filter(Boolean);
-    return Response.json(data);
+    const questions = (Array.isArray(parsedData.questions) ? parsedData.questions : [])
+      .map((q: unknown) => {
+        if (typeof q === "string") return q;
+        if (typeof q === "object" && q !== null) {
+          const obj = q as Record<string, unknown>;
+          return String(obj.question ?? obj.text ?? obj.q ?? Object.values(obj)[0] ?? "");
+        }
+        return String(q ?? "");
+      })
+      .filter(Boolean);
+
+    return Response.json({ points, checklist, questions });
   } catch (e) {
     console.error(e);
     const status = getStatus(e);
