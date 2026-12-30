@@ -288,7 +288,14 @@ export default function Home() {
               marginTop: 12,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
               <button
                 onClick={review}
                 disabled={busy || !request.trim()}
@@ -610,5 +617,19 @@ export default function Home() {
                   font: "inherit",
                   fontSize: 14,
                   lineHeight: 1.65,
-                  borderRadius: 12,
-                  border: "1px solid
+               borderRadius: 12,
+               border: "1px solid #cbd5e1",
+               background: "#f8fafc",
+               color: "#0f172a",
+               boxSizing: "border-box",
+               resize: "vertical",
+               outline: "none",
+             }}
+           />
+         </section>
+       )}
+     </div>
+   </main>
+ </div>
+  );
+}
