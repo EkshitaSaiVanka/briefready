@@ -76,17 +76,28 @@ export default function Home() {
         throw new Error(data.error || "Review failed. Please try again.");
       }
 
-      const list = (a: string[]) =>
-        a.length ? a.map((x) => "- " + x).join("\n") : "- To be confirmed";
-      const safePoints: Point[] = Array.isArray(data.points) ? data.points : [];
-      const open = safePoints
-        .filter((p) => p.label !== "Confirmed")
-        .map((p) => p.text);
+      const confirmed: string[] = Array.isArray(data.confirmed) ? data.confirmed : [];
+      const unclear: string[] = Array.isArray(data.unclear) ? data.unclear : [];
+      const missing: string[] = Array.isArray(data.missing) ? data.missing : [];
+      const questions: string[] = Array.isArray(data.questions) ? data.questions : [];
 
-      setPoints(safePoints);
-      setBrief(
-        `Project brief\n\nDeliverables\n${list(data.checklist ?? [])}\n\nTo be confirmed\n${list(open)}\n\nQuestions for the client\n${list(data.questions ?? [])}`
-      );
+      const mappedPoints: Point[] = [
+        ...confirmed.map((text) => ({ label: "Confirmed" as const, text, quote: "" })),
+        ...unclear.map((text) => ({ label: "Unclear" as const, text, quote: "" })),
+        ...missing.map((text) => ({ label: "Missing" as const, text, quote: "" })),
+      ];
+
+      const list = (items: string[], fallback = "To be confirmed") =>
+        items.length ? items.map((x) => "- " + x).join("\n") : `- ${fallback}`;
+
+      const openItems = [...unclear, ...missing];
+      const generatedBrief =
+        typeof data.brief === "string" && data.brief.trim()
+          ? `${data.brief.trim()}\n\nDeliverables\n${list(confirmed)}\n\nTo be confirmed\n${list(openItems)}\n\nQuestions for the client\n${list(questions, "None")}`
+          : `Project brief\n\nDeliverables\n${list(confirmed)}\n\nTo be confirmed\n${list(openItems)}\n\nQuestions for the client\n${list(questions, "None")}`;
+
+      setPoints(mappedPoints);
+      setBrief(generatedBrief);
 
       setTimeout(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -617,19 +628,19 @@ export default function Home() {
                   font: "inherit",
                   fontSize: 14,
                   lineHeight: 1.65,
-               borderRadius: 12,
-               border: "1px solid #cbd5e1",
-               background: "#f8fafc",
-               color: "#0f172a",
-               boxSizing: "border-box",
-               resize: "vertical",
-               outline: "none",
-             }}
-           />
-         </section>
-       )}
-     </div>
-   </main>
- </div>
+                  borderRadius: 12,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#0f172a",
+                  boxSizing: "border-box",
+                  resize: "vertical",
+                  outline: "none",
+                }}
+              />
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
