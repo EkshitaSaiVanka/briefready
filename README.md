@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BriefReady
+
+BriefReady turns messy client project requests into a structured, ready-to-use project brief using the Gemini API. Paste a raw client message and get back clearly categorized requirements, ambiguities, missing details, follow-up questions, and an editable brief.
+
+**Live Demo:** https://briefready-murex-pi.vercel.app
+
+## Features
+
+- **Structured Brief Generation:** Extracts 'confirmed' requirements, 'unclear' items, 'missing' details (budget, timeline, scope), client 'questions', and a clean editable 'brief'.
+- **Hardened Review API ('POST /api/review'):**
+  - Safe JSON parsing and server-side input validation (empty checks + 4,000-character limit)
+  - Response field normalization so the UI handles missing or unexpected AI output safely
+  - Clean error logging without exposing API keys or raw client text
+- **Configurable Gemini Model:** Defaults to 'gemini-3.5-flash-lite' with an optional 'GEMINI_MODEL' environment variable override.
+
+## Tech Stack
+
+- **Framework:** Next.js (App Router) & TypeScript
+- **AI SDK:** '@google/genai' ('gemini-3.5-flash-lite')
+- **Deployment:** Vercel
 
 ## Getting Started
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Clone the repository**
+   ```bash
+   git clone [https://github.com/EkshitaSaiVanka/briefready.git](https://github.com/EkshitaSaiVanka/briefready.git)
+   cd briefready
